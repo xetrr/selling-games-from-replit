@@ -1,0 +1,184 @@
+/** @import must precede all other statements */
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /**
+   * Tailwind CSS theme
+   * tailwind.config.ts expects the following color variables to be expressed as HSL values.
+   * A different format will require also updating the theme in tailwind.config.ts.
+  */
+  :root {
+    /* Dark theme colors - Pixel PC inspired purple to cyan */
+    --background: 240 6% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 240 6% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 240 6% 8%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 270 60% 55%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 185 80% 50%;
+    --secondary-foreground: 240 6% 6%;
+
+    --muted: 240 4% 11%;
+    --muted-foreground: 210 20% 60%;
+
+    --accent: 270 60% 55%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 240 4% 11%;
+    --input: 240 4% 11%;
+    --ring: 270 60% 55%;
+
+    --radius: 0.5rem;
+
+    --sidebar-background: 240 6% 8%;
+
+    --sidebar-foreground: 210 40% 98%;
+
+    --sidebar-primary: 270 60% 55%;
+
+    --sidebar-primary-foreground: 210 40% 98%;
+
+    --sidebar-accent: 240 4% 11%;
+
+    --sidebar-accent-foreground: 210 40% 98%;
+
+    --sidebar-border: 240 4% 11%;
+
+    --sidebar-ring: 270 60% 55%;
+  }
+
+  .dark {
+    --background: 240 6% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 240 6% 8%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 240 6% 8%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 270 60% 55%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 185 80% 50%;
+    --secondary-foreground: 240 6% 6%;
+
+    --muted: 240 4% 11%;
+    --muted-foreground: 210 20% 60%;
+
+    --accent: 270 60% 55%;
+    --accent-foreground: 210 40% 98%;
+
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 240 4% 11%;
+    --input: 240 4% 11%;
+    --ring: 270 60% 55%;
+
+    --sidebar-background: 240 6% 8%;
+
+    --sidebar-foreground: 210 40% 98%;
+
+    --sidebar-primary: 270 60% 55%;
+
+    --sidebar-primary-foreground: 210 40% 98%;
+
+    --sidebar-accent: 240 4% 11%;
+
+    --sidebar-accent-foreground: 210 40% 98%;
+
+    --sidebar-border: 240 4% 11%;
+
+    --sidebar-ring: 270 60% 55%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  /* Background grid decoration */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image:
+      repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 99px,
+        rgba(255, 255, 255, 0.03) 99px,
+        rgba(255, 255, 255, 0.03) 100px
+      );
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  :where(p, span, li, h1, h2, h3, h4, h5, h6, a, button, label, td, th) {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  pre,
+  code {
+    overflow-x: auto;
+    white-space: pre;
+  }
+}
+
+/* Decorative gradient elements */
+@layer components {
+  .gradient-primary {
+    @apply bg-gradient-to-r from-primary via-secondary to-transparent;
+  }
+
+  .gradient-overlay {
+    background: linear-gradient(90deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 50%, transparent 100%);
+  }
+
+  .blur-decoration {
+    position: fixed;
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  .blur-decoration-orange {
+    width: 500px;
+    height: 500px;
+    background: radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%);
+    opacity: 0.08;
+    filter: blur(40px);
+  }
+
+  .blur-decoration-blue {
+    width: 400px;
+    height: 400px;
+    background: radial-gradient(circle, hsl(var(--secondary)) 0%, transparent 70%);
+    opacity: 0.06;
+    filter: blur(40px);
+  }
+}

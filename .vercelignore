@@ -1,0 +1,7 @@
+node_modules
+.local
+.cache
+.config
+.vercel
+dist/server
+attached_assets
