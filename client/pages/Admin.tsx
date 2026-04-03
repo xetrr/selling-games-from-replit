@@ -1,9 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Plus, Pencil, Trash2, LogOut, Shield, CheckCircle,
   AlertCircle, Loader2, ExternalLink, Copy, Check,
-  HardDrive as HardDriveIcon,
+  HardDrive as HardDriveIcon, Upload, Download, X, FileSpreadsheet,
 } from "lucide-react";
+import * as XLSX from "xlsx";
 import {
   Game, getGames, addGame, updateGame, deleteGame,
   HardDrive, getHardDrives, addHardDrive, updateHardDrive, deleteHardDrive,
@@ -50,13 +51,22 @@ const EMPTY_HD_FORM = { id: "", name: "", image_url: "", capacity: "", type: "HD
 
 type AdminTab = "games" | "hard_drives" | "setup";
 
+interface ImportRow {
+  id: string;
+  name: string;
+  image_url: string;
+  size: string;
+  source: string;
+  _valid: boolean;
+  _error: string;
+}
+
 export default function Admin() {
   const [authed, setAuthed] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
   const [passwordError, setPasswordError] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>(isSupabaseConfigured ? "games" : "setup");
 
-  // Shared
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
@@ -69,6 +79,14 @@ export default function Admin() {
   const [showGameForm, setShowGameForm] = useState(false);
   const [gameSaving, setGameSaving] = useState(false);
 
+  // Excel import state
+  const [importRows, setImportRows] = useState<ImportRow[]>([]);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState({ done: 0, total: 0, errors: 0 });
+  const [importDone, setImportDone] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   // Hard drives state
   const [drives, setDrives] = useState<HardDrive[]>([]);
   const [drivesLoading, setDrivesLoading] = useState(false);
@@ -78,8 +96,8 @@ export default function Admin() {
   const [driveSaving, setDriveSaving] = useState(false);
 
   const flash = (msg: string, type: "success" | "error") => {
-    if (type === "success") { setSuccess(msg); setTimeout(() => setSuccess(null), 3000); }
-    else { setError(msg); setTimeout(() => setError(null), 4000); }
+    if (type === "success") { setSuccess(msg); setTimeout(() => setSuccess(null), 4000); }
+    else { setError(msg); setTimeout(() => setError(null), 5000); }
   };
 
   const loadGames = async () => {
@@ -97,18 +115,12 @@ export default function Admin() {
   };
 
   useEffect(() => {
-    if (authed && isSupabaseConfigured) {
-      loadGames();
-      loadDrives();
-    }
+    if (authed && isSupabaseConfigured) { loadGames(); loadDrives(); }
   }, [authed]);
 
   const handleLogin = () => {
-    if (passwordInput === ADMIN_PASSWORD) {
-      setAuthed(true); setPasswordError(false);
-    } else {
-      setPasswordError(true);
-    }
+    if (passwordInput === ADMIN_PASSWORD) { setAuthed(true); setPasswordError(false); }
+    else { setPasswordError(true); }
   };
 
   // Game CRUD
@@ -127,11 +139,8 @@ export default function Admin() {
       }
       setGameForm(EMPTY_GAME_FORM); setShowGameForm(false); setEditingGameId(null);
       await loadGames();
-    } catch (e: any) {
-      flash(e.message || "Failed to save game", "error");
-    } finally {
-      setGameSaving(false);
-    }
+    } catch (e: any) { flash(e.message || "Failed to save game", "error"); }
+    finally { setGameSaving(false); }
   };
 
   const handleGameEdit = (game: Game) => {
@@ -145,7 +154,123 @@ export default function Admin() {
     catch { flash("Failed to delete", "error"); }
   };
 
-  // Hard drive CRUD
+  // ─── Excel Import ────────────────────────────────────────────────────────────
+
+  const downloadTemplate = () => {
+    const ws = XLSX.utils.aoa_to_sheet([
+      ["id", "name", "image_url", "size", "source"],
+      ["red-dead-redemption-2", "Red Dead Redemption 2", "https://example.com/rdr2.jpg", "120GB", "FitGirl"],
+      ["elden-ring", "Elden Ring", "https://example.com/elden.jpg", "60GB", "DODI"],
+      ["cyberpunk-2077", "Cyberpunk 2077", "https://example.com/cp77.jpg", "130GB", ""],
+    ]);
+
+    ws["!cols"] = [
+      { wch: 30 }, { wch: 30 }, { wch: 50 }, { wch: 10 }, { wch: 20 },
+    ];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Games");
+    XLSX.writeFile(wb, "PixelPC_Games_Template.xlsx");
+  };
+
+  const slugify = (str: string) =>
+    str.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+  const parseExcelFile = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = new Uint8Array(e.target!.result as ArrayBuffer);
+        const wb = XLSX.read(data, { type: "array" });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const raw: any[] = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+        if (raw.length === 0) {
+          flash("The file is empty or has no data rows", "error"); return;
+        }
+
+        const rows: ImportRow[] = raw.map((row, i) => {
+          const name = String(row["name"] || row["Name"] || row["NAME"] || "").trim();
+          const rawId = String(row["id"] || row["ID"] || row["Id"] || "").trim();
+          const id = rawId || slugify(name);
+          const image_url = String(row["image_url"] || row["Image URL"] || row["image"] || row["Image"] || "").trim();
+          const size = String(row["size"] || row["Size"] || row["SIZE"] || "").trim();
+          const source = String(row["source"] || row["Source"] || row["SOURCE"] || "").trim();
+
+          const errors: string[] = [];
+          if (!name) errors.push("name is required");
+          if (!id) errors.push("id/name is required");
+          if (!image_url) errors.push("image_url is required");
+          if (!size) errors.push("size is required");
+
+          return {
+            id,
+            name,
+            image_url,
+            size,
+            source,
+            _valid: errors.length === 0,
+            _error: errors.join(", "),
+          };
+        });
+
+        setImportRows(rows);
+        setImportDone(false);
+        setImportProgress({ done: 0, total: 0, errors: 0 });
+        setShowImportModal(true);
+      } catch (err) {
+        flash("Could not read file. Make sure it's a valid Excel (.xlsx) or CSV file.", "error");
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) parseExcelFile(file);
+    e.target.value = "";
+  };
+
+  const handleImport = async () => {
+    const validRows = importRows.filter((r) => r._valid);
+    if (validRows.length === 0) { flash("No valid rows to import", "error"); return; }
+
+    setImporting(true);
+    setImportProgress({ done: 0, total: validRows.length, errors: 0 });
+
+    let errors = 0;
+    for (let i = 0; i < validRows.length; i++) {
+      const row = validRows[i];
+      try {
+        await addGame({ id: row.id, name: row.name, image_url: row.image_url, size: row.size, source: row.source });
+      } catch {
+        errors++;
+      }
+      setImportProgress({ done: i + 1, total: validRows.length, errors });
+    }
+
+    setImporting(false);
+    setImportDone(true);
+    await loadGames();
+
+    const added = validRows.length - errors;
+    flash(
+      errors === 0
+        ? `Successfully imported ${added} game${added !== 1 ? "s" : ""}!`
+        : `Imported ${added} game${added !== 1 ? "s" : ""}, ${errors} failed (may already exist).`,
+      errors === 0 ? "success" : "error"
+    );
+  };
+
+  const closeImportModal = () => {
+    if (importing) return;
+    setShowImportModal(false);
+    setImportRows([]);
+    setImportDone(false);
+  };
+
+  // ─── Hard drive CRUD ─────────────────────────────────────────────────────────
+
   const handleDriveSave = async () => {
     if (!driveForm.id.trim() || !driveForm.name.trim() || !driveForm.capacity.trim() || !driveForm.type.trim() || !driveForm.speed.trim() || !driveForm.price.trim()) {
       flash("All required fields must be filled", "error"); return;
@@ -161,11 +286,8 @@ export default function Admin() {
       }
       setDriveForm(EMPTY_HD_FORM); setShowDriveForm(false); setEditingDriveId(null);
       await loadDrives();
-    } catch (e: any) {
-      flash(e.message || "Failed to save hard drive", "error");
-    } finally {
-      setDriveSaving(false);
-    }
+    } catch (e: any) { flash(e.message || "Failed to save hard drive", "error"); }
+    finally { setDriveSaving(false); }
   };
 
   const handleDriveEdit = (drive: HardDrive) => {
@@ -185,6 +307,10 @@ export default function Admin() {
   };
 
   const inp = "w-full px-3 py-2.5 bg-muted border border-border rounded-lg text-sm text-foreground placeholder:text-foreground/30 focus:outline-none focus:ring-1 focus:ring-primary";
+  const validCount = importRows.filter((r) => r._valid).length;
+  const invalidCount = importRows.length - validCount;
+
+  // ─── Login screen ─────────────────────────────────────────────────────────────
 
   if (!authed) {
     return (
@@ -208,10 +334,7 @@ export default function Admin() {
                 className={`w-full px-4 py-3 bg-muted border rounded-xl text-foreground placeholder:text-foreground/40 focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all ${passwordError ? "border-destructive" : "border-border"}`}
               />
               {passwordError && <p className="text-xs text-destructive">Incorrect password</p>}
-              <button
-                onClick={handleLogin}
-                className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all"
-              >
+              <button onClick={handleLogin} className="w-full py-3 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all">
                 Sign In
               </button>
             </div>
@@ -220,6 +343,8 @@ export default function Admin() {
       </div>
     );
   }
+
+  // ─── Main admin UI ────────────────────────────────────────────────────────────
 
   return (
     <div className="min-h-screen bg-background">
@@ -245,12 +370,8 @@ export default function Admin() {
               ))}
             </div>
           </div>
-          <button
-            onClick={() => setAuthed(false)}
-            className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-colors"
-          >
-            <LogOut className="w-4 h-4" />
-            Logout
+          <button onClick={() => setAuthed(false)} className="flex items-center gap-2 text-sm text-foreground/60 hover:text-foreground transition-colors">
+            <LogOut className="w-4 h-4" />Logout
           </button>
         </div>
       </div>
@@ -267,45 +388,29 @@ export default function Admin() {
           </div>
         )}
 
-        {/* SETUP TAB */}
+        {/* ── SETUP TAB ── */}
         {activeTab === "setup" && (
           <div className="max-w-2xl space-y-6">
             <div>
               <h2 className="text-2xl font-bold mb-1">Supabase Database Setup</h2>
               <p className="text-foreground/60 text-sm">Follow these steps once to connect your free database.</p>
             </div>
-
             {isSupabaseConfigured ? (
               <div className="flex items-center gap-2 px-4 py-3 bg-green-500/15 border border-green-500/30 rounded-xl text-green-400 text-sm">
-                <CheckCircle className="w-4 h-4" />
-                Supabase is connected and ready!
+                <CheckCircle className="w-4 h-4" />Supabase is connected and ready!
               </div>
             ) : (
               <div className="flex items-center gap-2 px-4 py-3 bg-yellow-500/15 border border-yellow-500/30 rounded-xl text-yellow-400 text-sm">
-                <AlertCircle className="w-4 h-4" />
-                Supabase is not configured yet — data falls back to samples
+                <AlertCircle className="w-4 h-4" />Supabase is not configured yet
               </div>
             )}
-
             {[
+              { step: "1", title: "Create a free Supabase account", content: <a href="https://supabase.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-primary hover:underline font-medium">Go to supabase.com and sign up <ExternalLink className="w-3.5 h-3.5" /></a> },
+              { step: "2", title: "Create a new project", content: <p className="text-sm text-foreground/60">Click "New Project", choose a name, set a password, wait ~2 minutes.</p> },
               {
-                step: "1", title: "Create a free Supabase account",
-                content: (
-                  <a href="https://supabase.com" target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 text-primary hover:underline font-medium">
-                    Go to supabase.com and sign up for free <ExternalLink className="w-3.5 h-3.5" />
-                  </a>
-                ),
-              },
-              {
-                step: "2", title: "Create a new project",
-                content: <p className="text-sm text-foreground/60">Click "New Project", choose a name (e.g. <code className="bg-muted px-1 rounded">pixelpc</code>), set a database password, and wait ~2 minutes.</p>,
-              },
-              {
-                step: "3", title: "Run the database setup SQL",
-                content: (
+                step: "3", title: "Run the database setup SQL", content: (
                   <div>
-                    <p className="text-sm text-foreground/60 mb-3">In Supabase dashboard → <strong>SQL Editor</strong> → <strong>New query</strong>, paste and run:</p>
+                    <p className="text-sm text-foreground/60 mb-3">SQL Editor → New query, paste and run:</p>
                     <div className="relative">
                       <pre className="bg-muted rounded-lg p-4 text-xs text-foreground/80 overflow-x-auto whitespace-pre-wrap">{SQL_SETUP}</pre>
                       <button onClick={copySQL} className="absolute top-2 right-2 p-1.5 bg-card border border-border rounded-lg hover:bg-muted transition-colors">
@@ -313,24 +418,20 @@ export default function Admin() {
                       </button>
                     </div>
                   </div>
-                ),
+                )
               },
+              { step: "4", title: "Get your API keys", content: <p className="text-sm text-foreground/60">Project Settings → API → copy <strong>Project URL</strong> and <strong>anon key</strong>.</p> },
               {
-                step: "4", title: "Get your API keys",
-                content: <p className="text-sm text-foreground/60">Go to <strong>Project Settings → API</strong>. Copy your <strong>Project URL</strong> and <strong>anon / public key</strong>.</p>,
-              },
-              {
-                step: "5", title: "Add keys to Replit Secrets",
-                content: (
+                step: "5", title: "Add keys to Replit Secrets", content: (
                   <div className="text-sm text-foreground/60 space-y-2">
-                    <p>In Replit, open the <strong>Secrets</strong> tab (lock icon) and add:</p>
+                    <p>Open Replit <strong>Secrets</strong> tab and add:</p>
                     <ul className="space-y-1 font-mono text-xs bg-muted rounded-lg p-3">
                       <li><span className="text-primary">VITE_SUPABASE_URL</span> = your Project URL</li>
                       <li><span className="text-primary">VITE_SUPABASE_ANON_KEY</span> = your anon key</li>
                     </ul>
                     <p>Then restart the app.</p>
                   </div>
-                ),
+                )
               },
             ].map(({ step, title, content }) => (
               <div key={step} className="bg-card border border-border rounded-xl p-5">
@@ -338,31 +439,59 @@ export default function Admin() {
                   <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
                     <span className="text-xs font-black text-primary">{step}</span>
                   </div>
-                  <div className="flex-1">
-                    <h3 className="font-bold mb-2">{title}</h3>
-                    {content}
-                  </div>
+                  <div className="flex-1"><h3 className="font-bold mb-2">{title}</h3>{content}</div>
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* GAMES TAB */}
+        {/* ── GAMES TAB ── */}
         {activeTab === "games" && (
           <div className="space-y-6">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold">Games</h2>
                 <p className="text-foreground/50 text-sm">{isSupabaseConfigured ? `${games.length} game${games.length !== 1 ? "s" : ""} in database` : "Supabase not configured"}</p>
               </div>
-              {isSupabaseConfigured && !showGameForm && (
-                <button
-                  onClick={() => { setGameForm(EMPTY_GAME_FORM); setEditingGameId(null); setShowGameForm(true); }}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all text-sm"
-                >
-                  <Plus className="w-4 h-4" />Add Game
-                </button>
+
+              {isSupabaseConfigured && (
+                <div className="flex flex-wrap gap-2">
+                  {/* Download template */}
+                  <button
+                    onClick={downloadTemplate}
+                    className="flex items-center gap-2 px-4 py-2 bg-muted border border-border hover:border-secondary/50 text-foreground font-medium rounded-xl transition-all text-sm"
+                  >
+                    <Download className="w-4 h-4 text-secondary" />
+                    Download Template
+                  </button>
+
+                  {/* Import Excel */}
+                  <button
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-2 px-4 py-2 bg-secondary/15 border border-secondary/40 hover:bg-secondary/25 text-secondary font-bold rounded-xl transition-all text-sm"
+                  >
+                    <FileSpreadsheet className="w-4 h-4" />
+                    Import Excel / CSV
+                  </button>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
+
+                  {/* Add single game */}
+                  {!showGameForm && (
+                    <button
+                      onClick={() => { setGameForm(EMPTY_GAME_FORM); setEditingGameId(null); setShowGameForm(true); }}
+                      className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all text-sm"
+                    >
+                      <Plus className="w-4 h-4" />Add Game
+                    </button>
+                  )}
+                </div>
               )}
             </div>
 
@@ -374,6 +503,21 @@ export default function Admin() {
               </div>
             )}
 
+            {/* How-to tip */}
+            {isSupabaseConfigured && !showGameForm && games.length === 0 && !gamesLoading && (
+              <div className="bg-secondary/5 border border-secondary/20 rounded-xl p-5 flex gap-4">
+                <FileSpreadsheet className="w-6 h-6 text-secondary flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-bold text-sm text-foreground mb-1">Bulk import games from Excel</p>
+                  <p className="text-xs text-foreground/60">
+                    Download the template, fill in your games, then click <strong>Import Excel / CSV</strong> to upload them all at once.
+                    Each row becomes a game on your website.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {/* Add/Edit form */}
             {showGameForm && isSupabaseConfigured && (
               <div className="bg-card border border-primary/30 rounded-xl p-6 space-y-4">
                 <h3 className="font-bold text-lg">{editingGameId ? "Edit Game" : "Add New Game"}</h3>
@@ -382,13 +526,7 @@ export default function Admin() {
                     <label className="text-xs font-bold text-foreground/60 uppercase tracking-wider mb-1 block">
                       Game ID (slug) {editingGameId && <span className="text-foreground/40">— cannot change</span>}
                     </label>
-                    <input
-                      value={gameForm.id}
-                      onChange={(e) => setGameForm({ ...gameForm, id: e.target.value.toLowerCase().replace(/\s+/g, "-") })}
-                      disabled={!!editingGameId}
-                      placeholder="e.g. red-dead-redemption-2"
-                      className={inp + " disabled:opacity-50"}
-                    />
+                    <input value={gameForm.id} onChange={(e) => setGameForm({ ...gameForm, id: e.target.value.toLowerCase().replace(/\s+/g, "-") })} disabled={!!editingGameId} placeholder="e.g. red-dead-redemption-2" className={inp + " disabled:opacity-50"} />
                     <p className="text-[10px] text-foreground/40 mt-1">Use hyphens, no spaces.</p>
                   </div>
                   <div>
@@ -406,17 +544,14 @@ export default function Admin() {
                   <div className="sm:col-span-2">
                     <label className="text-xs font-bold text-foreground/60 uppercase tracking-wider mb-1 block">Source</label>
                     <input value={gameForm.source} onChange={(e) => setGameForm({ ...gameForm, source: e.target.value })} placeholder="e.g. FitGirl, DODI, or https://..." className={inp} />
-                    <p className="text-[10px] text-foreground/40 mt-1">The repack source or download link.</p>
                   </div>
                 </div>
-
                 {gameForm.image_url && (
                   <div>
                     <p className="text-xs text-foreground/60 mb-1">Preview:</p>
                     <img src={gameForm.image_url} alt="preview" className="w-32 h-20 object-cover rounded-lg border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
                   </div>
                 )}
-
                 <div className="flex gap-3">
                   <button onClick={handleGameSave} disabled={gameSaving} className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-bold rounded-xl text-sm transition-all">
                     {gameSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
@@ -429,12 +564,13 @@ export default function Admin() {
               </div>
             )}
 
+            {/* Games table */}
             {isSupabaseConfigured && (
               gamesLoading ? (
                 <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>
               ) : games.length === 0 ? (
                 <div className="bg-card border border-border rounded-xl p-12 text-center text-foreground/50">
-                  No games yet. Click "Add Game" to get started.
+                  No games yet. Add one manually or import from Excel.
                 </div>
               ) : (
                 <div className="bg-card border border-border rounded-xl overflow-hidden">
@@ -473,7 +609,7 @@ export default function Admin() {
           </div>
         )}
 
-        {/* HARD DRIVES TAB */}
+        {/* ── HARD DRIVES TAB ── */}
         {activeTab === "hard_drives" && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
@@ -482,10 +618,7 @@ export default function Admin() {
                 <p className="text-foreground/50 text-sm">{isSupabaseConfigured ? `${drives.length} product${drives.length !== 1 ? "s" : ""} in database` : "Supabase not configured"}</p>
               </div>
               {isSupabaseConfigured && !showDriveForm && (
-                <button
-                  onClick={() => { setDriveForm(EMPTY_HD_FORM); setEditingDriveId(null); setShowDriveForm(true); }}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all text-sm"
-                >
+                <button onClick={() => { setDriveForm(EMPTY_HD_FORM); setEditingDriveId(null); setShowDriveForm(true); }} className="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary/90 text-primary-foreground font-bold rounded-xl transition-all text-sm">
                   <Plus className="w-4 h-4" />Add Hard Drive
                 </button>
               )}
@@ -504,16 +637,8 @@ export default function Admin() {
                 <h3 className="font-bold text-lg">{editingDriveId ? "Edit Hard Drive" : "Add New Hard Drive"}</h3>
                 <div className="grid sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs font-bold text-foreground/60 uppercase tracking-wider mb-1 block">
-                      ID (slug) {editingDriveId && <span className="text-foreground/40">— cannot change</span>}
-                    </label>
-                    <input
-                      value={driveForm.id}
-                      onChange={(e) => setDriveForm({ ...driveForm, id: e.target.value.toLowerCase().replace(/\s+/g, "-") })}
-                      disabled={!!editingDriveId}
-                      placeholder="e.g. wd-blue-1tb"
-                      className={inp + " disabled:opacity-50"}
-                    />
+                    <label className="text-xs font-bold text-foreground/60 uppercase tracking-wider mb-1 block">ID (slug) {editingDriveId && <span className="text-foreground/40">— cannot change</span>}</label>
+                    <input value={driveForm.id} onChange={(e) => setDriveForm({ ...driveForm, id: e.target.value.toLowerCase().replace(/\s+/g, "-") })} disabled={!!editingDriveId} placeholder="e.g. wd-blue-1tb" className={inp + " disabled:opacity-50"} />
                   </div>
                   <div>
                     <label className="text-xs font-bold text-foreground/60 uppercase tracking-wider mb-1 block">Product Name</label>
@@ -548,14 +673,12 @@ export default function Admin() {
                     <textarea value={driveForm.description} onChange={(e) => setDriveForm({ ...driveForm, description: e.target.value })} placeholder="Short product description..." rows={2} className={inp + " resize-none"} />
                   </div>
                 </div>
-
                 {driveForm.image_url && (
                   <div>
                     <p className="text-xs text-foreground/60 mb-1">Preview:</p>
                     <img src={driveForm.image_url} alt="preview" className="w-32 h-20 object-cover rounded-lg border border-border" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
                   </div>
                 )}
-
                 <div className="flex gap-3">
                   <button onClick={handleDriveSave} disabled={driveSaving} className="flex items-center gap-2 px-5 py-2.5 bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-bold rounded-xl text-sm transition-all">
                     {driveSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
@@ -620,6 +743,124 @@ export default function Admin() {
           </div>
         )}
       </div>
+
+      {/* ── EXCEL IMPORT MODAL ── */}
+      {showImportModal && (
+        <div className="fixed inset-0 z-[300] flex items-center justify-center p-4" onClick={closeImportModal}>
+          <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+          <div
+            className="relative z-10 w-full max-w-4xl max-h-[90vh] flex flex-col bg-card border border-border rounded-2xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between p-6 border-b border-border flex-shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-secondary/15 flex items-center justify-center">
+                  <FileSpreadsheet className="w-5 h-5 text-secondary" />
+                </div>
+                <div>
+                  <h2 className="font-bold text-lg text-foreground">Import Games from Excel</h2>
+                  <p className="text-xs text-foreground/50">
+                    {importRows.length} row{importRows.length !== 1 ? "s" : ""} found
+                    {validCount > 0 && <span className="text-green-400"> · {validCount} valid</span>}
+                    {invalidCount > 0 && <span className="text-destructive"> · {invalidCount} invalid</span>}
+                  </p>
+                </div>
+              </div>
+              <button onClick={closeImportModal} disabled={importing} className="w-9 h-9 rounded-full bg-muted flex items-center justify-center hover:bg-muted/80 disabled:opacity-50 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Progress bar (while importing) */}
+            {importing && (
+              <div className="px-6 py-3 border-b border-border flex-shrink-0">
+                <div className="flex items-center justify-between text-sm mb-2">
+                  <span className="text-foreground/60">Importing games…</span>
+                  <span className="font-bold text-foreground">{importProgress.done} / {importProgress.total}</span>
+                </div>
+                <div className="h-2 bg-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-primary transition-all duration-300 rounded-full"
+                    style={{ width: `${importProgress.total ? (importProgress.done / importProgress.total) * 100 : 0}%` }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Done banner */}
+            {importDone && (
+              <div className="px-6 py-3 bg-green-500/10 border-b border-green-500/20 flex-shrink-0">
+                <div className="flex items-center gap-2 text-green-400 text-sm font-medium">
+                  <CheckCircle className="w-4 h-4" />
+                  Import complete — {importProgress.done - importProgress.errors} game{importProgress.done - importProgress.errors !== 1 ? "s" : ""} added successfully.
+                  {importProgress.errors > 0 && <span className="text-destructive ml-1">({importProgress.errors} failed)</span>}
+                </div>
+              </div>
+            )}
+
+            {/* Table */}
+            <div className="overflow-y-auto flex-1">
+              <table className="w-full text-sm">
+                <thead className="sticky top-0">
+                  <tr className="border-b border-border bg-muted/80 backdrop-blur-sm">
+                    <th className="px-4 py-3 text-left text-xs font-bold text-foreground/50 uppercase tracking-wider w-8">#</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-foreground/50 uppercase tracking-wider">Name</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-foreground/50 uppercase tracking-wider hidden sm:table-cell">ID</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-foreground/50 uppercase tracking-wider hidden md:table-cell">Size</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-foreground/50 uppercase tracking-wider hidden lg:table-cell">Source</th>
+                    <th className="px-4 py-3 text-left text-xs font-bold text-foreground/50 uppercase tracking-wider">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {importRows.map((row, i) => (
+                    <tr key={i} className={`transition-colors ${row._valid ? "hover:bg-muted/20" : "bg-destructive/5"}`}>
+                      <td className="px-4 py-2.5 text-xs text-foreground/40">{i + 1}</td>
+                      <td className="px-4 py-2.5 font-medium">{row.name || <span className="text-foreground/30 italic">—</span>}</td>
+                      <td className="px-4 py-2.5 text-xs text-foreground/50 font-mono hidden sm:table-cell">{row.id || "—"}</td>
+                      <td className="px-4 py-2.5 text-xs text-secondary font-bold hidden md:table-cell">{row.size || "—"}</td>
+                      <td className="px-4 py-2.5 text-xs text-foreground/50 hidden lg:table-cell">{row.source || "—"}</td>
+                      <td className="px-4 py-2.5">
+                        {row._valid ? (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-green-500/15 border border-green-500/30 rounded-full text-[11px] font-medium text-green-400">
+                            <CheckCircle className="w-3 h-3" />Ready
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-destructive/15 border border-destructive/30 rounded-full text-[11px] font-medium text-destructive" title={row._error}>
+                            <AlertCircle className="w-3 h-3" />{row._error}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Footer actions */}
+            <div className="flex items-center justify-between gap-3 p-6 border-t border-border flex-shrink-0">
+              <p className="text-xs text-foreground/40">
+                {invalidCount > 0 && `${invalidCount} invalid row${invalidCount !== 1 ? "s" : ""} will be skipped.`}
+              </p>
+              <div className="flex gap-3">
+                <button onClick={closeImportModal} disabled={importing} className="px-5 py-2.5 bg-muted border border-border hover:border-foreground/30 text-foreground font-medium rounded-xl text-sm transition-colors disabled:opacity-50">
+                  {importDone ? "Close" : "Cancel"}
+                </button>
+                {!importDone && (
+                  <button
+                    onClick={handleImport}
+                    disabled={importing || validCount === 0}
+                    className="flex items-center gap-2 px-5 py-2.5 bg-secondary hover:bg-secondary/90 disabled:opacity-50 text-black font-bold rounded-xl text-sm transition-all"
+                  >
+                    {importing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />}
+                    {importing ? `Importing ${importProgress.done}/${importProgress.total}…` : `Import ${validCount} Game${validCount !== 1 ? "s" : ""}`}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
