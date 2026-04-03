@@ -2,6 +2,25 @@ import { useState, useEffect } from "react";
 import { HardDrive as HardDriveIcon, Loader2, MessageCircle, Zap, Database, Tag } from "lucide-react";
 import { getHardDrives, HardDrive, isSupabaseConfigured } from "@/lib/supabase";
 
+function DriveImage({ src, alt }: { src: string; alt: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    return (
+      <div className="w-full h-full flex items-center justify-center bg-muted">
+        <HardDriveIcon className="w-12 h-12 text-foreground/20" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={src}
+      alt={alt}
+      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
 const SAMPLE_HARD_DRIVES: HardDrive[] = [
   {
     id: "wd-blue-1tb",
@@ -137,16 +156,7 @@ export default function HardDrives() {
 
                 {/* Image */}
                 <div className="relative aspect-video overflow-hidden bg-muted">
-                  <img
-                    src={drive.image_url}
-                    alt={drive.name}
-                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).src = "";
-                      (e.target as HTMLImageElement).parentElement!.innerHTML =
-                        '<div class="w-full h-full flex items-center justify-center"><svg class="w-12 h-12 text-foreground/20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2M5 12a2 2 0 00-2 2v4a2 2 0 002 2h14a2 2 0 002-2v-4a2 2 0 00-2-2m-2-4h.01M17 16h.01" /></svg></div>';
-                    }}
-                  />
+                  <DriveImage src={drive.image_url} alt={drive.name} />
                   {/* Type badge */}
                   <div className={`absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg border text-xs font-bold backdrop-blur-sm ${typeColors[drive.type] || "text-foreground/70 bg-black/70 border-white/15"}`}>
                     {drive.type}
