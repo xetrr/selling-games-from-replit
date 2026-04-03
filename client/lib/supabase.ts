@@ -17,6 +17,7 @@ export interface Game {
   name: string;
   image_url: string;
   size: string;
+  source?: string;
   created_at?: string;
 }
 
@@ -57,4 +58,44 @@ export const getGameById = async (id: string): Promise<Game | null> => {
     .single();
   if (error) return null;
   return data;
+};
+
+export interface HardDrive {
+  id: string;
+  name: string;
+  image_url: string;
+  capacity: string;
+  type: string;
+  speed: string;
+  price: string;
+  description?: string;
+  created_at?: string;
+}
+
+export const getHardDrives = async (): Promise<HardDrive[]> => {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("hard_drives")
+    .select("*")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return data || [];
+};
+
+export const addHardDrive = async (hd: Omit<HardDrive, "created_at">): Promise<void> => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { error } = await supabase.from("hard_drives").insert(hd);
+  if (error) throw error;
+};
+
+export const updateHardDrive = async (id: string, updates: Partial<HardDrive>): Promise<void> => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { error } = await supabase.from("hard_drives").update(updates).eq("id", id);
+  if (error) throw error;
+};
+
+export const deleteHardDrive = async (id: string): Promise<void> => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { error } = await supabase.from("hard_drives").delete().eq("id", id);
+  if (error) throw error;
 };

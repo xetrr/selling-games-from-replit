@@ -1,13 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   X, Star, HardDrive, Loader2, ShoppingCart, ChevronLeft,
-  ChevronRight, Play, MessageCircle,
+  ChevronRight, MessageCircle, ExternalLink,
 } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { searchGameByName, getGameScreenshots, getGameMovies, RAWGGame, RAWGMovie } from "@/services/rawg";
 
 interface GamePreviewModalProps {
-  game: { id: string; title: string; image: string; size: string } | null;
+  game: { id: string; title: string; image: string; size: string; source?: string } | null;
   onClose: () => void;
 }
 
@@ -78,15 +78,12 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
       className="fixed inset-0 z-[200] flex items-center justify-center p-4"
       onClick={onClose}
     >
-      {/* Backdrop */}
       <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
 
-      {/* Modal */}
       <div
         className="relative z-10 w-full max-w-2xl max-h-[90vh] overflow-y-auto bg-card border border-border rounded-2xl shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Close button */}
         <button
           onClick={onClose}
           className="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 border border-white/15 flex items-center justify-center hover:bg-black/80 transition-colors"
@@ -95,7 +92,7 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
           <X className="w-4 h-4 text-white" />
         </button>
 
-        {/* Image viewer */}
+        {/* Main image viewer */}
         <div className="relative aspect-video bg-black overflow-hidden rounded-t-2xl">
           {allImages.length > 0 ? (
             <img
@@ -109,10 +106,8 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
             </div>
           )}
 
-          {/* Gradient overlay */}
           <div className="absolute inset-0 bg-gradient-to-t from-card/80 via-transparent to-transparent" />
 
-          {/* Nav arrows */}
           {allImages.length > 1 && (
             <>
               <button
@@ -142,7 +137,6 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
           )}
         </div>
 
-        {/* Content */}
         <div className="p-6 space-y-5">
           {/* Title + badges */}
           <div>
@@ -173,6 +167,26 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
             </div>
           </div>
 
+          {/* Source */}
+          {game.source && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-foreground/40 font-medium">Source:</span>
+              {game.source.startsWith("http") ? (
+                <a
+                  href={game.source}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline flex items-center gap-1"
+                >
+                  {game.source.replace(/^https?:\/\//, "").split("/")[0]}
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              ) : (
+                <span className="text-foreground/70 font-medium">{game.source}</span>
+              )}
+            </div>
+          )}
+
           {/* Genres */}
           {rawg?.genres?.length ? (
             <div className="flex flex-wrap gap-1.5">
@@ -202,6 +216,24 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
             </div>
           ) : null}
 
+          {/* Thumbnail grid of screenshots */}
+          {screenshots.length > 1 && (
+            <div>
+              <h3 className="text-sm font-bold text-foreground/60 uppercase tracking-wider mb-2">Screenshots</h3>
+              <div className="grid grid-cols-3 gap-2">
+                {screenshots.slice(0, 6).map((shot, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setActiveShot(allImages.indexOf(shot))}
+                    className={`aspect-video overflow-hidden rounded-lg border-2 transition-all ${allImages[activeShot] === shot ? "border-primary" : "border-transparent hover:border-primary/50"}`}
+                  >
+                    <img src={shot} alt={`Screenshot ${i + 1}`} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Trailer */}
           {movies.length > 0 && movies[0].data && (
             <div>
@@ -220,7 +252,7 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
           )}
 
           {/* Dev / Publisher info */}
-          {rawg && (rawg.developers?.length || rawg.publishers?.length) ? (
+          {rawg && (rawg.developers?.length || rawg.publishers?.length || rawg.playtime) ? (
             <div className="grid grid-cols-2 gap-3 text-sm border-t border-border pt-4">
               {rawg.developers?.length ? (
                 <div>
@@ -258,7 +290,7 @@ export default function GamePreviewModal({ game, onClose }: GamePreviewModalProp
             </button>
 
             <button
-              onClick={() => window.open("https://wa.me/201023456789", "_blank")}
+              onClick={() => window.open("https://wa.me/201559665337", "_blank")}
               className="w-12 h-12 rounded-xl bg-green-500/15 border border-green-500/40 flex items-center justify-center hover:bg-green-500/25 transition-all flex-shrink-0"
               aria-label="WhatsApp"
             >

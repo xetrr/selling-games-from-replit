@@ -1,9 +1,7 @@
 import { Link } from "react-router-dom";
 import {
   Facebook,
-  Instagram,
   MessageCircle,
-  Youtube,
   Mail,
   MapPin,
   Gamepad2,
@@ -14,19 +12,16 @@ export default function Footer() {
 
   return (
     <footer className="bg-[#0A0A0B] border-t border-[#161618] mt-20">
-      {/* Gradient divider */}
       <div className="h-px w-full bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
 
       <div className="container mx-auto px-4 py-16">
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
           {/* About Section */}
           <div>
-            <h3 className="text-base font-black tracking-tight text-white mb-4">
-              PIXEL PC
-            </h3>
+            <h3 className="text-base font-black tracking-tight text-white mb-4">PIXEL PC</h3>
             <p className="text-sm text-foreground/60 mb-6">
-              Your premier destination for game data, hard drives, and gaming
-              accessories. Experience gaming like never before.
+              Your premier destination for game data, hard drives, and gaming accessories.
+              Experience gaming like never before.
             </p>
             <div className="space-y-3">
               <p className="text-xs font-black tracking-[0.25em] uppercase text-primary mb-3">
@@ -34,32 +29,22 @@ export default function Footer() {
               </p>
               <div className="flex gap-3">
                 <a
-                  href="#"
-                  className="p-2 bg-muted rounded-lg hover:bg-primary/20 transition-colors"
+                  href="https://facebook.com/pixelpc"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 bg-muted rounded-lg hover:bg-blue-500/20 transition-colors"
                   aria-label="Facebook"
                 >
-                  <Facebook className="w-4 h-4 text-foreground/70 hover:text-primary" />
+                  <Facebook className="w-4 h-4 text-foreground/70 hover:text-blue-400" />
                 </a>
                 <a
-                  href="#"
-                  className="p-2 bg-muted rounded-lg hover:bg-primary/20 transition-colors"
-                  aria-label="Instagram"
-                >
-                  <Instagram className="w-4 h-4 text-foreground/70 hover:text-primary" />
-                </a>
-                <a
-                  href="#"
-                  className="p-2 bg-muted rounded-lg hover:bg-primary/20 transition-colors"
+                  href="https://wa.me/201559665337"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-2 bg-muted rounded-lg hover:bg-green-500/20 transition-colors"
                   aria-label="WhatsApp"
                 >
-                  <MessageCircle className="w-4 h-4 text-foreground/70 hover:text-primary" />
-                </a>
-                <a
-                  href="#"
-                  className="p-2 bg-muted rounded-lg hover:bg-primary/20 transition-colors"
-                  aria-label="YouTube"
-                >
-                  <Youtube className="w-4 h-4 text-foreground/70 hover:text-primary" />
+                  <MessageCircle className="w-4 h-4 text-foreground/70 hover:text-green-400" />
                 </a>
               </div>
             </div>
@@ -115,13 +100,13 @@ export default function Footer() {
             <ul className="space-y-3">
               <li>
                 <a
-                  href="https://wa.me/201023456789"
+                  href="https://wa.me/201559665337"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-xs font-medium text-foreground/60 hover:text-foreground transition-colors flex items-center gap-2"
                 >
                   <MessageCircle className="w-3 h-3 text-primary" />
-                  01023456789
+                  01559665337
                 </a>
               </li>
               <li>
@@ -141,7 +126,7 @@ export default function Footer() {
                   className="text-xs font-medium text-foreground/60 hover:text-foreground transition-colors flex items-center gap-2"
                 >
                   <MapPin className="w-3 h-3 text-primary" />
-                  <span className="ltr">Cairo, Egypt</span>
+                  <span>Cairo, Egypt</span>
                 </a>
               </li>
             </ul>
@@ -168,7 +153,6 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom bar */}
         <div className="border-t border-border/50 pt-8 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-foreground/60">
           <p>© {currentYear} Pixel PC. All rights reserved.</p>
           <p>Made with passion for gaming 🎮</p>

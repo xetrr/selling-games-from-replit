@@ -11,9 +11,10 @@ interface GameCardProps {
   size: string;
   downloads: number;
   price: number;
+  source?: string;
 }
 
-export default function GameCard({ id, title, image, size, downloads, price }: GameCardProps) {
+export default function GameCard({ id, title, image, size, downloads, price, source }: GameCardProps) {
   const { addItem, removeItem, state } = useCart();
   const [showPreview, setShowPreview] = useState(false);
   const isInCart = state.items.some((item) => item.id === id);
@@ -48,14 +49,12 @@ export default function GameCard({ id, title, image, size, downloads, price }: G
             />
             <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-all duration-300" />
 
-            {/* Size badge — clearer font */}
             <div className="absolute top-2.5 left-2.5 flex items-center gap-1 px-2.5 py-1 rounded-lg bg-black/85 border border-secondary/50 backdrop-blur-sm">
               <span className="text-[13px] font-black tracking-wider text-secondary leading-none">
                 {/\d/.test(size) && !/[a-zA-Z]/.test(size) ? `${size} GB` : size}
               </span>
             </div>
 
-            {/* Preview eye button */}
             <button
               onClick={handlePreview}
               className="absolute top-2.5 right-2.5 z-10 w-7 h-7 rounded-lg bg-black/70 border border-white/15 flex items-center justify-center sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-300 hover:bg-primary/60 hover:border-primary/60"
@@ -75,7 +74,7 @@ export default function GameCard({ id, title, image, size, downloads, price }: G
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  window.open("https://wa.me/201023456789", "_blank");
+                  window.open("https://wa.me/201559665337", "_blank");
                 }}
                 className="w-9 h-9 rounded-lg bg-green-500/15 border border-green-500/45 flex items-center justify-center hover:bg-green-500/25 transition-all"
                 aria-label="Chat on WhatsApp"
@@ -103,7 +102,7 @@ export default function GameCard({ id, title, image, size, downloads, price }: G
 
       {showPreview && (
         <GamePreviewModal
-          game={{ id, title, image, size }}
+          game={{ id, title, image, size, source }}
           onClose={() => setShowPreview(false)}
         />
       )}

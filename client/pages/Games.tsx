@@ -23,6 +23,7 @@ interface DisplayGame {
   name: string;
   image_url: string;
   size: string;
+  source?: string;
 }
 
 export default function Games() {
@@ -108,6 +109,7 @@ export default function Games() {
                   size={game.size}
                   downloads={0}
                   price={0}
+                  source={game.source}
                 />
               ))}
             </div>

@@ -5,6 +5,8 @@ export interface PDFConfig {
   companyName?: string;
   companyEmail?: string;
   companyPhone?: string;
+  customerName?: string;
+  customerPhone?: string;
   invoiceNumber?: string;
   taxRate?: number;
   currency?: string;
@@ -26,7 +28,9 @@ export const generatePDF = async (
   const {
     companyName = "PIXEL PC",
     companyEmail = "pixelpc@gmail.com",
-    companyPhone = "01023456789",
+    companyPhone = "01559665337",
+    customerName = "",
+    customerPhone = "",
     invoiceNumber = `ORDER-${Date.now()}`,
     footerText = "Thank you for your order! Contact us on WhatsApp for download details.",
   } = config;
@@ -75,8 +79,30 @@ export const generatePDF = async (
   yPosition += 6;
   pdf.text(`Time: ${orderTime}`, 15, yPosition);
 
+  // Customer info
+  if (customerName || customerPhone) {
+    yPosition += 12;
+    pdf.setFontSize(12);
+    pdf.setFont("helvetica", "bold");
+    pdf.setTextColor(...textColor);
+    pdf.text("Customer Information", 15, yPosition);
+
+    yPosition += 8;
+    pdf.setFontSize(9);
+    pdf.setFont("helvetica", "normal");
+
+    if (customerName) {
+      pdf.text(`Name: ${customerName}`, 15, yPosition);
+      yPosition += 6;
+    }
+    if (customerPhone) {
+      pdf.text(`Phone: ${customerPhone}`, 15, yPosition);
+      yPosition += 6;
+    }
+  }
+
   // Game items table
-  yPosition += 15;
+  yPosition += 10;
 
   pdf.setFillColor(...secondaryColor);
   pdf.rect(15, yPosition - 5, pageWidth - 30, 8, "F");
@@ -168,7 +194,9 @@ const generateTextFile = (
   const {
     companyName = "PIXEL PC",
     companyEmail = "pixelpc@gmail.com",
-    companyPhone = "01023456789",
+    companyPhone = "01559665337",
+    customerName = "",
+    customerPhone = "",
   } = config;
 
   const orderDate = new Date().toLocaleDateString();
@@ -179,8 +207,16 @@ const generateTextFile = (
   textContent += `Invoice #: ${orderId}\n`;
   textContent += `Date: ${orderDate}\n`;
   textContent += `Time: ${orderTime}\n`;
-  textContent += `Email: ${companyEmail}\n`;
-  textContent += `Phone: ${companyPhone}\n\n`;
+  textContent += `Store Email: ${companyEmail}\n`;
+  textContent += `Store Phone: ${companyPhone}\n\n`;
+
+  if (customerName || customerPhone) {
+    textContent += "CUSTOMER INFORMATION:\n";
+    textContent += "-" + "-".repeat(60) + "\n";
+    if (customerName) textContent += `Name: ${customerName}\n`;
+    if (customerPhone) textContent += `Phone: ${customerPhone}\n`;
+    textContent += "\n";
+  }
 
   textContent += "GAMES:\n";
   textContent += "-" + "-".repeat(60) + "\n";
