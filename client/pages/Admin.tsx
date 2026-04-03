@@ -24,7 +24,6 @@ CREATE TABLE IF NOT EXISTS games (
   source TEXT DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
-
 ALTER TABLE games ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read" ON games FOR SELECT USING (true);
 CREATE POLICY "Public write" ON games FOR ALL USING (true);
@@ -41,10 +40,19 @@ CREATE TABLE IF NOT EXISTS hard_drives (
   description TEXT DEFAULT '',
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
-
 ALTER TABLE hard_drives ENABLE ROW LEVEL SECURITY;
 CREATE POLICY "Public read hd" ON hard_drives FOR SELECT USING (true);
-CREATE POLICY "Public write hd" ON hard_drives FOR ALL USING (true);`;
+CREATE POLICY "Public write hd" ON hard_drives FOR ALL USING (true);
+
+-- Favorites table (requires Supabase Auth to be enabled)
+CREATE TABLE IF NOT EXISTS favorites (
+  user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
+  game_id TEXT REFERENCES games(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  PRIMARY KEY (user_id, game_id)
+);
+ALTER TABLE favorites ENABLE ROW LEVEL SECURITY;
+CREATE POLICY "Users manage own favorites" ON favorites FOR ALL USING (auth.uid() = user_id);`;
 
 const EMPTY_GAME_FORM = { id: "", name: "", image_url: "", size: "", source: "" };
 const EMPTY_HD_FORM = { id: "", name: "", image_url: "", capacity: "", type: "HDD", speed: "", price: "", description: "" };
@@ -322,7 +330,7 @@ export default function Admin() {
                 <Shield className="w-7 h-7 text-primary" />
               </div>
               <h1 className="text-2xl font-black text-foreground">Admin Panel</h1>
-              <p className="text-sm text-foreground/50 mt-1">Pixel PC — Management</p>
+              <p className="text-sm text-foreground/50 mt-1">Gamers Heaven — Management</p>
             </div>
             <div className="space-y-3">
               <input

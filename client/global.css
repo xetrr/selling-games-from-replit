@@ -1,109 +1,81 @@
 /** @import must precede all other statements */
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap");
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  /**
-   * Tailwind CSS theme
-   * tailwind.config.ts expects the following color variables to be expressed as HSL values.
-   * A different format will require also updating the theme in tailwind.config.ts.
-  */
   :root {
-    /* Dark theme colors - Pixel PC inspired purple to cyan */
-    --background: 240 6% 6%;
-    --foreground: 210 40% 98%;
+    /* Gamers Heaven — dark deep-space theme inspired by dockit-astro */
+    --background: 222 47% 4%;
+    --foreground: 210 40% 96%;
 
-    --card: 240 6% 8%;
-    --card-foreground: 210 40% 98%;
+    --card: 222 40% 6%;
+    --card-foreground: 210 40% 96%;
 
-    --popover: 240 6% 8%;
-    --popover-foreground: 210 40% 98%;
+    --popover: 222 40% 6%;
+    --popover-foreground: 210 40% 96%;
 
-    --primary: 270 60% 55%;
-    --primary-foreground: 210 40% 98%;
+    --primary: 263 75% 65%;
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 185 80% 50%;
-    --secondary-foreground: 240 6% 6%;
+    --secondary: 160 84% 52%;
+    --secondary-foreground: 222 47% 4%;
 
-    --muted: 240 4% 11%;
-    --muted-foreground: 210 20% 60%;
+    --muted: 222 35% 9%;
+    --muted-foreground: 215 20% 55%;
 
-    --accent: 270 60% 55%;
-    --accent-foreground: 210 40% 98%;
+    --accent: 263 75% 65%;
+    --accent-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 240 4% 11%;
-    --input: 240 4% 11%;
-    --ring: 270 60% 55%;
+    --border: 222 30% 12%;
+    --input: 222 30% 9%;
+    --ring: 263 75% 65%;
 
     --radius: 0.5rem;
 
-    --sidebar-background: 240 6% 8%;
-
-    --sidebar-foreground: 210 40% 98%;
-
-    --sidebar-primary: 270 60% 55%;
-
-    --sidebar-primary-foreground: 210 40% 98%;
-
-    --sidebar-accent: 240 4% 11%;
-
-    --sidebar-accent-foreground: 210 40% 98%;
-
-    --sidebar-border: 240 4% 11%;
-
-    --sidebar-ring: 270 60% 55%;
+    --sidebar-background: 222 40% 6%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 263 75% 65%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 35% 9%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 222 30% 12%;
+    --sidebar-ring: 263 75% 65%;
   }
 
   .dark {
-    --background: 240 6% 6%;
-    --foreground: 210 40% 98%;
-
-    --card: 240 6% 8%;
-    --card-foreground: 210 40% 98%;
-
-    --popover: 240 6% 8%;
-    --popover-foreground: 210 40% 98%;
-
-    --primary: 270 60% 55%;
-    --primary-foreground: 210 40% 98%;
-
-    --secondary: 185 80% 50%;
-    --secondary-foreground: 240 6% 6%;
-
-    --muted: 240 4% 11%;
-    --muted-foreground: 210 20% 60%;
-
-    --accent: 270 60% 55%;
-    --accent-foreground: 210 40% 98%;
-
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-
-    --border: 240 4% 11%;
-    --input: 240 4% 11%;
-    --ring: 270 60% 55%;
-
-    --sidebar-background: 240 6% 8%;
-
-    --sidebar-foreground: 210 40% 98%;
-
-    --sidebar-primary: 270 60% 55%;
-
-    --sidebar-primary-foreground: 210 40% 98%;
-
-    --sidebar-accent: 240 4% 11%;
-
-    --sidebar-accent-foreground: 210 40% 98%;
-
-    --sidebar-border: 240 4% 11%;
-
-    --sidebar-ring: 270 60% 55%;
+    --background: 222 47% 4%;
+    --foreground: 210 40% 96%;
+    --card: 222 40% 6%;
+    --card-foreground: 210 40% 96%;
+    --popover: 222 40% 6%;
+    --popover-foreground: 210 40% 96%;
+    --primary: 263 75% 65%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 160 84% 52%;
+    --secondary-foreground: 222 47% 4%;
+    --muted: 222 35% 9%;
+    --muted-foreground: 215 20% 55%;
+    --accent: 263 75% 65%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 30%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 30% 12%;
+    --input: 222 30% 9%;
+    --ring: 263 75% 65%;
+    --sidebar-background: 222 40% 6%;
+    --sidebar-foreground: 210 40% 96%;
+    --sidebar-primary: 263 75% 65%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 222 35% 9%;
+    --sidebar-accent-foreground: 210 40% 96%;
+    --sidebar-border: 222 30% 12%;
+    --sidebar-ring: 263 75% 65%;
   }
 }
 
@@ -114,26 +86,35 @@
 
   body {
     @apply bg-background text-foreground;
+    font-family: 'Inter', sans-serif;
     position: relative;
     overflow-x: hidden;
   }
 
-  /* Background grid decoration */
+  /* Subtle dot-grid background (dockit-astro style) */
   body::before {
     content: '';
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-image:
-      repeating-linear-gradient(
-        0deg,
-        transparent,
-        transparent 99px,
-        rgba(255, 255, 255, 0.03) 99px,
-        rgba(255, 255, 255, 0.03) 100px
-      );
+    inset: 0;
+    background-image: radial-gradient(
+      circle,
+      rgba(139, 92, 246, 0.12) 1px,
+      transparent 1px
+    );
+    background-size: 32px 32px;
+    pointer-events: none;
+    z-index: -2;
+  }
+
+  /* Ambient glow blobs */
+  body::after {
+    content: '';
+    position: fixed;
+    top: -20%;
+    left: -10%;
+    width: 60vw;
+    height: 60vw;
+    background: radial-gradient(circle, rgba(139, 92, 246, 0.07) 0%, transparent 65%);
     pointer-events: none;
     z-index: -1;
   }
@@ -150,7 +131,6 @@
   }
 }
 
-/* Decorative gradient elements */
 @layer components {
   .gradient-primary {
     @apply bg-gradient-to-r from-primary via-secondary to-transparent;
@@ -160,25 +140,48 @@
     background: linear-gradient(90deg, hsl(var(--primary)) 0%, hsl(var(--secondary)) 50%, transparent 100%);
   }
 
+  .glow-primary {
+    box-shadow: 0 0 40px rgba(139, 92, 246, 0.3);
+  }
+
+  .glow-secondary {
+    box-shadow: 0 0 40px rgba(16, 217, 139, 0.2);
+  }
+
   .blur-decoration {
     position: fixed;
     pointer-events: none;
     z-index: -1;
   }
 
-  .blur-decoration-orange {
-    width: 500px;
-    height: 500px;
+  .blur-decoration-primary {
+    width: 600px;
+    height: 600px;
     background: radial-gradient(circle, hsl(var(--primary)) 0%, transparent 70%);
-    opacity: 0.08;
-    filter: blur(40px);
+    opacity: 0.07;
+    filter: blur(60px);
   }
 
-  .blur-decoration-blue {
+  .blur-decoration-secondary {
     width: 400px;
     height: 400px;
     background: radial-gradient(circle, hsl(var(--secondary)) 0%, transparent 70%);
     opacity: 0.06;
-    filter: blur(40px);
+    filter: blur(50px);
+  }
+
+  /* Glassmorphism card */
+  .glass-card {
+    background: rgba(255, 255, 255, 0.03);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
   }
 }

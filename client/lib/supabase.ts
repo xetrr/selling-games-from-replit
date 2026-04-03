@@ -1,4 +1,4 @@
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import { createClient, SupabaseClient, User } from "@supabase/supabase-js";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL as string;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -11,6 +11,85 @@ export const isSupabaseConfigured = !!(
 export const supabase: SupabaseClient | null = isSupabaseConfigured
   ? createClient(supabaseUrl, supabaseAnonKey)
   : null;
+
+export type { User };
+
+// ─── Auth ────────────────────────────────────────────────────────────────────
+
+export const signUp = async (email: string, password: string, username: string) => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { username } },
+  });
+  if (error) throw error;
+  return data.user;
+};
+
+export const signIn = async (email: string, password: string) => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  return data.user;
+};
+
+export const signOut = async () => {
+  if (!supabase) return;
+  await supabase.auth.signOut();
+};
+
+export const getSession = async () => {
+  if (!supabase) return null;
+  const { data } = await supabase.auth.getSession();
+  return data.session;
+};
+
+export const onAuthStateChange = (callback: (user: User | null) => void) => {
+  if (!supabase) return { data: { subscription: { unsubscribe: () => {} } } };
+  return supabase.auth.onAuthStateChange((_event, session) => {
+    callback(session?.user ?? null);
+  });
+};
+
+// ─── Favorites ───────────────────────────────────────────────────────────────
+
+export const getFavoriteIds = async (): Promise<string[]> => {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("favorites")
+    .select("game_id");
+  if (error) return [];
+  return (data || []).map((r: any) => r.game_id);
+};
+
+export const addFavorite = async (gameId: string): Promise<void> => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+  const { error } = await supabase.from("favorites").insert({ user_id: user.id, game_id: gameId });
+  if (error && error.code !== "23505") throw error;
+};
+
+export const removeFavorite = async (gameId: string): Promise<void> => {
+  if (!supabase) throw new Error("Supabase not configured");
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not logged in");
+  const { error } = await supabase.from("favorites").delete().eq("game_id", gameId).eq("user_id", user.id);
+  if (error) throw error;
+};
+
+export const getFavoriteGames = async (): Promise<Game[]> => {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("favorites")
+    .select("games(*)")
+    .order("created_at", { ascending: false });
+  if (error) return [];
+  return (data || []).map((r: any) => r.games).filter(Boolean);
+};
+
+// ─── Games ───────────────────────────────────────────────────────────────────
 
 export interface Game {
   id: string;
@@ -59,6 +138,8 @@ export const getGameById = async (id: string): Promise<Game | null> => {
   if (error) return null;
   return data;
 };
+
+// ─── Hard Drives ─────────────────────────────────────────────────────────────
 
 export interface HardDrive {
   id: string;

@@ -1,16 +1,18 @@
 import { Link, useLocation } from "react-router-dom";
-import { Home, Gamepad2, HardDrive, Package, User } from "lucide-react";
+import { Home, Gamepad2, Heart, Package, ShoppingCart } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
 
 export default function BottomNav() {
   const location = useLocation();
+  const { favorites } = useAuth();
 
   const navItems = [
     { href: "/", icon: Home, label: "Home" },
     { href: "/games", icon: Gamepad2, label: "Games" },
-    { href: "/harddisks", icon: HardDrive, label: "Drives" },
+    { href: "/favorites", icon: Heart, label: "Favorites", badge: favorites.size },
     { href: "/accessories", icon: Package, label: "Accessories" },
-    { href: "/profile", icon: User, label: "Profile" },
+    { href: "/cart", icon: ShoppingCart, label: "Cart" },
   ];
 
   return (
@@ -25,14 +27,20 @@ export default function BottomNav() {
               key={item.href}
               to={item.href}
               className={cn(
-                "flex flex-col items-center justify-center w-full h-full gap-1 transition-colors",
-                isActive
-                  ? "text-primary"
-                  : "text-foreground/50 hover:text-foreground/70"
+                "flex flex-col items-center justify-center w-full h-full gap-1 transition-colors relative",
+                isActive ? "text-primary" : "text-foreground/50 hover:text-foreground/70"
               )}
             >
-              <Icon className="w-5 h-5" />
+              <div className="relative">
+                <Icon className={cn("w-5 h-5 transition-all", isActive && item.href === "/favorites" ? "fill-primary" : "")} />
+                {item.badge && item.badge > 0 ? (
+                  <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-primary text-white text-[9px] font-black rounded-full flex items-center justify-center leading-none">
+                    {item.badge > 9 ? "9+" : item.badge}
+                  </span>
+                ) : null}
+              </div>
               <span className="text-[10px] font-medium">{item.label}</span>
+              {isActive && <span className="absolute top-0 left-1/2 -translate-x-1/2 w-4 h-0.5 bg-primary rounded-full" />}
             </Link>
           );
         })}
